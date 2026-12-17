@@ -1,6 +1,6 @@
 import streamlit as st
 
-from main import analyze_sentiment
+from src.sentiment_analysis.main import analyze_sentiment
 
 
 st.set_page_config(

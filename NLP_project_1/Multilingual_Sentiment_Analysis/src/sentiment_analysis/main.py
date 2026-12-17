@@ -2,11 +2,11 @@ import joblib
 
 from pathlib import Path
 
-from Arabic_model import predict_arabic_sentiment
-from English_model import predict_english_sentiment
+from .arabic_model import predict_arabic_sentiment
+from .english_model import predict_english_sentiment
 
 
-BASE_DIR = Path(__file__).resolve().parent
+BASE_DIR = Path(__file__).resolve().parents[2]
 MODELS_PATH = BASE_DIR / 'models'
 
 
