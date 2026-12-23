@@ -207,6 +207,24 @@ The model is evaluated using multiple metrics to provide a more complete underst
 - **F1-Score:** Harmonic mean of Precision and Recall.
 - **ROC-AUC:** Measures the model's ability to distinguish between positive and negative samples.
 - **PR-AUC:** Evaluates the Precision-Recall trade-off, particularly useful for imbalanced datasets.
+  
+### ROC-AUC and PR-AUC Scores
+
+The following table presents the ROC-AUC and PR-AUC scores for each toxicity category, evaluated on the test set.
+
+| Class | ROC-AUC | PR-AUC |
+|---|---:|---:|
+| Toxic | 97.39% | 87.88% |
+| Severe Toxic | 98.97% | 41.81% |
+| Obscene | 98.89% | 86.47% |
+| Threat | 98.39% | 26.59% |
+| Insult | 98.49% | 76.67% |
+| Identity Hate | 97.50% | 32.62% |
+
+ROC-AUC measures the model's ability to distinguish between positive and negative samples, while PR-AUC evaluates the trade-off between precision and recall.
+
+PR-AUC is particularly important for this dataset because of the significant class imbalance, especially in minority categories such as Threat and Identity Hate.
+
 
 ### Classification Report
 
