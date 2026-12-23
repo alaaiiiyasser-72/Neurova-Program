@@ -234,7 +234,7 @@ Precision-Recall curves provide additional insight into model performance, espec
 
 The loss curves help monitor the training process and compare training performance with validation performance.
 
-![Training and Validation Loss](results/figures/lstm_training_validation_loss.png)
+![Training and Validation Loss](results/figures/lstm_training_curve.png)
 
 ---
 
