@@ -224,12 +224,6 @@ ROC curves are used to evaluate the classification performance of the model acro
 
 ![ROC Curves](results/figures/roc_curves.png)
 
-### Precision-Recall Curves
-
-Precision-Recall curves provide additional insight into model performance, especially for minority classes.
-
-![Precision-Recall Curves](results/figures/precision_recall_curves.png)
-
 ### Training and Validation Loss
 
 The loss curves help monitor the training process and compare training performance with validation performance.
