@@ -28,9 +28,9 @@ class LSTM(nn.Module):
         self.num_layers = num_layers
 
         self.lstm = nn.LSTM(
-            embed_dim,
-            hidden_size,
-            num_layers,
+            input_size=embed_dim,
+            hidden_size=hidden_size,
+            num_layers=num_layers,
             batch_first=True,
             dropout=DROPOUT if num_layers > 1 else 0,
             bidirectional=True
@@ -38,7 +38,10 @@ class LSTM(nn.Module):
 
         self.dropout = nn.Dropout(DROPOUT)
 
-        self.fc = nn.Linear(hidden_size, output_size)
+        self.fc = nn.Linear(
+            hidden_size * 2,
+            output_size
+        )
 
     def forward(self, x):
 
@@ -55,7 +58,13 @@ class LSTM(nn.Module):
 
         _, (hidden, _) = self.lstm(x)
 
-        out = hidden[-1]
+        forward_hidden = hidden[-2]
+        backward_hidden = hidden[-1]
+
+        out = torch.cat(
+            (forward_hidden, backward_hidden),
+            dim=1
+        )
 
         out = self.dropout(out)
 
