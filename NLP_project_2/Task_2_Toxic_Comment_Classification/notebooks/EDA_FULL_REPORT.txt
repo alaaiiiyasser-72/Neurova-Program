@@ -1,0 +1,994 @@
+TOXIC COMMENT CLASSIFICATION - EDA REPORT
+TOTAL CELLS: 43
+
+====================================================================================================
+CELL 1 | TYPE: markdown
+====================================================================================================
+
+[CELL CODE / CONTENT]
+# Imports
+
+====================================================================================================
+CELL 2 | TYPE: code
+====================================================================================================
+
+[CELL CODE / CONTENT]
+import sys
+from pathlib import Path
+
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+import warnings
+warnings.filterwarnings("ignore")
+
+sns.set_theme(style="whitegrid")
+plt.rcParams["figure.figsize"] = (10, 6)
+
+[EXECUTION COUNT: 32]
+
+====================================================================================================
+CELL 3 | TYPE: markdown
+====================================================================================================
+
+[CELL CODE / CONTENT]
+# Project Path & Import Function
+
+====================================================================================================
+CELL 4 | TYPE: code
+====================================================================================================
+
+[CELL CODE / CONTENT]
+project_root = Path.cwd()
+
+if project_root.name == "notebooks":
+    project_root = project_root.parent
+
+sys.path.append(str(project_root))
+
+from src.data.load_data import load_data
+
+[EXECUTION COUNT: 33]
+
+====================================================================================================
+CELL 5 | TYPE: markdown
+====================================================================================================
+
+[CELL CODE / CONTENT]
+Load Dataset
+
+====================================================================================================
+CELL 6 | TYPE: code
+====================================================================================================
+
+[CELL CODE / CONTENT]
+train_df = load_data("train.csv")
+test_df = load_data("test.csv")
+sample_df = load_data("sample_submission.csv")
+labels_df = load_data("test_labels.csv")
+
+[EXECUTION COUNT: 34]
+
+[OUTPUT 1]
+Data loaded successfully!
+Shape: (159571, 8)
+Data loaded successfully!
+Shape: (153164, 2)
+Data loaded successfully!
+Shape: (153164, 7)
+Data loaded successfully!
+Shape: (153164, 7)
+
+
+====================================================================================================
+CELL 7 | TYPE: markdown
+====================================================================================================
+
+[CELL CODE / CONTENT]
+# Dataset Overview
+
+====================================================================================================
+CELL 8 | TYPE: markdown
+====================================================================================================
+
+[CELL CODE / CONTENT]
+Dataset Shapes
+
+====================================================================================================
+CELL 9 | TYPE: code
+====================================================================================================
+
+[CELL CODE / CONTENT]
+datasets = {
+    "Train": train_df,
+    "Test": test_df,
+    "Sample Submission": sample_df,
+    "Test Labels": labels_df
+}
+
+for name, df in datasets.items():
+    print(f"{name}: {df.shape}")
+
+[EXECUTION COUNT: 35]
+
+[OUTPUT 1]
+Train: (159571, 8)
+Test: (153164, 2)
+Sample Submission: (153164, 7)
+Test Labels: (153164, 7)
+
+
+====================================================================================================
+CELL 10 | TYPE: markdown
+====================================================================================================
+
+[CELL CODE / CONTENT]
+Display Samples
+
+====================================================================================================
+CELL 11 | TYPE: code
+====================================================================================================
+
+[CELL CODE / CONTENT]
+for name, df in datasets.items():
+    print(f"\n{name}:")
+    print(df.head())
+
+[EXECUTION COUNT: 36]
+
+[OUTPUT 1]
+
+Train:
+                 id  \
+0  0000997932d777bf   
+1  000103f0d9cfb60f   
+2  000113f07ec002fd   
+3  0001b41b1c6bb37e   
+4  0001d958c54c6e35   
+
+                                                                                                                                                                                                                                                                                                  comment_text  \
+0                                    Explanation\nWhy the edits made under my username Hardcore Metallica Fan were reverted? They weren't vandalisms, just closure on some GAs after I voted at New York Dolls FAC. And please don't remove the template from the talk page since I'm retired now.89.205.38.27   
+1                                                                                                                                                                                             D'aww! He matches this background colour I'm seemingly stuck with. Thanks.  (talk) 21:51, January 11, 2016 (UTC)   
+2                                                                    Hey man, I'm really not trying to edit war. It's just that this guy is constantly removing relevant information and talking to me through edits instead of my talk page. He seems to care more about the formatting than the actual info.   
+3  "\nMore\nI can't make any real suggestions on improvement - I wondered if the section statistics should be later on, or a subsection of ""types of accidents""  -I think the references may need tidying so that they are all in the exact same format ie date format etc. I can do that later on, if no...   
+4                                                                                                                                                                                                                                          You, sir, are my hero. Any chance you remember what page that's on?   
+
+   toxic  severe_toxic  obscene  threat  insult  identity_hate  
+0      0             0        0       0       0              0  
+1      0             0        0       0       0              0  
+2      0             0        0       0       0              0  
+3      0             0        0       0       0              0  
+4      0             0        0       0       0              0  
+
+Test:
+                 id  \
+0  00001cee341fdb12   
+1  0000247867823ef7   
+2  00013b17ad220c46   
+3  00017563c3f7919a   
+4  00017695ad8997eb   
+
+                                                                                                                                                                                                                                                                                                  comment_text  
+0  Yo bitch Ja Rule is more succesful then you'll ever be whats up with you and hating you sad mofuckas...i should bitch slap ur pethedic white faces and get you to kiss my ass you guys sicken me. Ja rule is about pride in da music man. dont diss that shit on him. and nothin is wrong bein like tupa...  
+1                                                                                                                                                                                                                                                         == From RfC == \n\n The title is fine as it is, IMO.  
+2                                                                                                                                                                                                                                                   " \n\n == Sources == \n\n * Zawe Ashton on Lapland —  /  "  
+3                                                                                                :If you have a look back at the source, the information I updated was the correct form. I can only guess the source hadn't updated. I shall update the information once again but thank you for your message.  
+4                                                                                                                                                                                                                                                                    I don't anonymously edit articles at all.  
+
+Sample Submission:
+                 id  toxic  severe_toxic  obscene  threat  insult  \
+0  00001cee341fdb12    0.5           0.5      0.5     0.5     0.5   
+1  0000247867823ef7    0.5           0.5      0.5     0.5     0.5   
+2  00013b17ad220c46    0.5           0.5      0.5     0.5     0.5   
+3  00017563c3f7919a    0.5           0.5      0.5     0.5     0.5   
+4  00017695ad8997eb    0.5           0.5      0.5     0.5     0.5   
+
+   identity_hate  
+0            0.5  
+1            0.5  
+2            0.5  
+3            0.5  
+4            0.5  
+
+Test Labels:
+                 id  toxic  severe_toxic  obscene  threat  insult  \
+0  00001cee341fdb12     -1            -1       -1      -1      -1   
+1  0000247867823ef7     -1            -1       -1      -1      -1   
+2  00013b17ad220c46     -1            -1       -1      -1      -1   
+3  00017563c3f7919a     -1            -1       -1      -1      -1   
+4  00017695ad8997eb     -1            -1       -1      -1      -1   
+
+   identity_hate  
+0             -1  
+1             -1  
+2             -1  
+3             -1  
+4             -1  
+
+
+====================================================================================================
+CELL 12 | TYPE: markdown
+====================================================================================================
+
+[CELL CODE / CONTENT]
+Dataset Information
+
+====================================================================================================
+CELL 13 | TYPE: code
+====================================================================================================
+
+[CELL CODE / CONTENT]
+for name, df in datasets.items():
+    print(f"\n{name} Information")
+    print("-" * 40)
+    df.info()
+
+[EXECUTION COUNT: 37]
+
+[OUTPUT 1]
+
+Train Information
+----------------------------------------
+<class 'pandas.DataFrame'>
+RangeIndex: 159571 entries, 0 to 159570
+Data columns (total 8 columns):
+ #   Column         Non-Null Count   Dtype
+---  ------         --------------   -----
+ 0   id             159571 non-null  str  
+ 1   comment_text   159571 non-null  str  
+ 2   toxic          159571 non-null  int64
+ 3   severe_toxic   159571 non-null  int64
+ 4   obscene        159571 non-null  int64
+ 5   threat         159571 non-null  int64
+ 6   insult         159571 non-null  int64
+ 7   identity_hate  159571 non-null  int64
+dtypes: int64(6), str(2)
+memory usage: 72.2 MB
+
+Test Information
+----------------------------------------
+<class 'pandas.DataFrame'>
+RangeIndex: 153164 entries, 0 to 153163
+Data columns (total 2 columns):
+ #   Column        Non-Null Count   Dtype
+---  ------        --------------   -----
+ 0   id            153164 non-null  str  
+ 1   comment_text  153164 non-null  str  
+dtypes: str(2)
+memory usage: 58.6 MB
+
+Sample Submission Information
+----------------------------------------
+<class 'pandas.DataFrame'>
+RangeIndex: 153164 entries, 0 to 153163
+Data columns (total 7 columns):
+ #   Column         Non-Null Count   Dtype  
+---  ------         --------------   -----  
+ 0   id             153164 non-null  str    
+ 1   toxic          153164 non-null  float64
+ 2   severe_toxic   153164 non-null  float64
+ 3   obscene        153164 non-null  float64
+ 4   threat         153164 non-null  float64
+ 5   insult         153164 non-null  float64
+ 6   identity_hate  153164 non-null  float64
+dtypes: float64(6), str(1)
+memory usage: 10.5 MB
+
+Test Labels Information
+----------------------------------------
+<class 'pandas.DataFrame'>
+RangeIndex: 153164 entries, 0 to 153163
+Data columns (total 7 columns):
+ #   Column         Non-Null Count   Dtype
+---  ------         --------------   -----
+ 0   id             153164 non-null  str  
+ 1   toxic          153164 non-null  int64
+ 2   severe_toxic   153164 non-null  int64
+ 3   obscene        153164 non-null  int64
+ 4   threat         153164 non-null  int64
+ 5   insult         153164 non-null  int64
+ 6   identity_hate  153164 non-null  int64
+dtypes: int64(6), str(1)
+memory usage: 10.5 MB
+
+
+====================================================================================================
+CELL 14 | TYPE: markdown
+====================================================================================================
+
+[CELL CODE / CONTENT]
+Columns
+
+====================================================================================================
+CELL 15 | TYPE: code
+====================================================================================================
+
+[CELL CODE / CONTENT]
+for name, df in datasets.items():
+    print(f"\n{name} Columns:")
+    print(df.columns.tolist())
+
+[EXECUTION COUNT: 38]
+
+[OUTPUT 1]
+
+Train Columns:
+['id', 'comment_text', 'toxic', 'severe_toxic', 'obscene', 'threat', 'insult', 'identity_hate']
+
+Test Columns:
+['id', 'comment_text']
+
+Sample Submission Columns:
+['id', 'toxic', 'severe_toxic', 'obscene', 'threat', 'insult', 'identity_hate']
+
+Test Labels Columns:
+['id', 'toxic', 'severe_toxic', 'obscene', 'threat', 'insult', 'identity_hate']
+
+
+====================================================================================================
+CELL 16 | TYPE: markdown
+====================================================================================================
+
+[CELL CODE / CONTENT]
+# Data Quality
+
+====================================================================================================
+CELL 17 | TYPE: markdown
+====================================================================================================
+
+[CELL CODE / CONTENT]
+Missing Values
+
+====================================================================================================
+CELL 18 | TYPE: code
+====================================================================================================
+
+[CELL CODE / CONTENT]
+for name, df in datasets.items():
+    print(f"\n{name} Missing Values")
+    print(df.isnull().sum())
+
+[EXECUTION COUNT: 39]
+
+[OUTPUT 1]
+
+Train Missing Values
+id               0
+comment_text     0
+toxic            0
+severe_toxic     0
+obscene          0
+threat           0
+insult           0
+identity_hate    0
+dtype: int64
+
+Test Missing Values
+id              0
+comment_text    0
+dtype: int64
+
+Sample Submission Missing Values
+id               0
+toxic            0
+severe_toxic     0
+obscene          0
+threat           0
+insult           0
+identity_hate    0
+dtype: int64
+
+Test Labels Missing Values
+id               0
+toxic            0
+severe_toxic     0
+obscene          0
+threat           0
+insult           0
+identity_hate    0
+dtype: int64
+
+
+====================================================================================================
+CELL 19 | TYPE: markdown
+====================================================================================================
+
+[CELL CODE / CONTENT]
+Duplicate Values
+
+====================================================================================================
+CELL 20 | TYPE: code
+====================================================================================================
+
+[CELL CODE / CONTENT]
+for name, df in datasets.items():
+    print(f"\n{name} Duplicate Rows: {df.duplicated().sum()}")
+
+[EXECUTION COUNT: 40]
+
+[OUTPUT 1]
+
+Train Duplicate Rows: 0
+
+Test Duplicate Rows: 0
+
+Sample Submission Duplicate Rows: 0
+
+Test Labels Duplicate Rows: 0
+
+
+====================================================================================================
+CELL 21 | TYPE: markdown
+====================================================================================================
+
+[CELL CODE / CONTENT]
+Duplicate Comments
+
+====================================================================================================
+CELL 22 | TYPE: code
+====================================================================================================
+
+[CELL CODE / CONTENT]
+print("Train:", train_df["comment_text"].duplicated().sum())
+print("Test:", test_df["comment_text"].duplicated().sum())
+
+[EXECUTION COUNT: 41]
+
+[OUTPUT 1]
+Train: 0
+Test: 0
+
+
+====================================================================================================
+CELL 23 | TYPE: markdown
+====================================================================================================
+
+[CELL CODE / CONTENT]
+Target Analysis
+
+====================================================================================================
+CELL 24 | TYPE: code
+====================================================================================================
+
+[CELL CODE / CONTENT]
+target_cols = [
+    "toxic",
+    "severe_toxic",
+    "obscene",
+    "threat",
+    "insult",
+    "identity_hate"
+]
+
+[EXECUTION COUNT: 42]
+
+====================================================================================================
+CELL 25 | TYPE: markdown
+====================================================================================================
+
+[CELL CODE / CONTENT]
+# Label Distribution
+
+====================================================================================================
+CELL 26 | TYPE: code
+====================================================================================================
+
+[CELL CODE / CONTENT]
+label_counts = train_df[target_cols].sum().sort_values(ascending=False)
+
+label_counts
+
+[EXECUTION COUNT: 43]
+
+[OUTPUT 1]
+toxic            15294
+obscene           8449
+insult            7877
+severe_toxic      1595
+identity_hate     1405
+threat             478
+dtype: int64
+
+====================================================================================================
+CELL 27 | TYPE: markdown
+====================================================================================================
+
+[CELL CODE / CONTENT]
+# Visualization
+
+====================================================================================================
+CELL 28 | TYPE: code
+====================================================================================================
+
+[CELL CODE / CONTENT]
+plt.figure(figsize=(10, 6))
+
+sns.barplot(x=label_counts.index, y=label_counts.values)
+
+plt.title("Distribution of Toxic Comment Labels")
+plt.xlabel("Labels")
+plt.ylabel("Number of Comments")
+plt.xticks(rotation=30)
+
+plt.show()
+
+[EXECUTION COUNT: 44]
+
+[OUTPUT 1]
+<Figure size 1000x600 with 1 Axes>
+[CHART IMAGE GENERATED]
+
+
+====================================================================================================
+CELL 29 | TYPE: markdown
+====================================================================================================
+
+[CELL CODE / CONTENT]
+Label Combinations
+
+====================================================================================================
+CELL 30 | TYPE: code
+====================================================================================================
+
+[CELL CODE / CONTENT]
+label_columns = [
+    'toxic',
+    'severe_toxic',
+    'obscene',
+    'threat',
+    'insult',
+    'identity_hate'
+]
+
+train_df['num_labels'] = train_df[label_columns].sum(axis=1)
+
+[EXECUTION COUNT: 45]
+
+====================================================================================================
+CELL 31 | TYPE: code
+====================================================================================================
+
+[CELL CODE / CONTENT]
+label_combinations = train_df["num_labels"].value_counts().sort_index()
+
+plt.figure(figsize=(9, 5))
+
+sns.barplot(
+    x=label_combinations.index,
+    y=label_combinations.values
+)
+
+plt.title("Number of Labels per Comment")
+plt.xlabel("Number of Labels")
+plt.ylabel("Number of Comments")
+
+plt.show()
+
+[EXECUTION COUNT: 46]
+
+[OUTPUT 1]
+<Figure size 900x500 with 1 Axes>
+[CHART IMAGE GENERATED]
+
+
+====================================================================================================
+CELL 32 | TYPE: markdown
+====================================================================================================
+
+[CELL CODE / CONTENT]
+Multi-label Statistics
+
+====================================================================================================
+CELL 33 | TYPE: code
+====================================================================================================
+
+[CELL CODE / CONTENT]
+print("Total Comments:", len(train_df))
+print("Non-toxic Comments:", (train_df["num_labels"] == 0).sum())
+print("Toxic Comments:", (train_df["num_labels"] > 0).sum())
+print("Multiple Labels:", (train_df["num_labels"] > 1).sum())
+
+[EXECUTION COUNT: 47]
+
+[OUTPUT 1]
+Total Comments: 159571
+Non-toxic Comments: 143346
+Toxic Comments: 16225
+Multiple Labels: 9865
+
+
+====================================================================================================
+CELL 34 | TYPE: markdown
+====================================================================================================
+
+[CELL CODE / CONTENT]
+Label Co-occurrence
+
+====================================================================================================
+CELL 35 | TYPE: code
+====================================================================================================
+
+[CELL CODE / CONTENT]
+co_occurrence = train_df[target_cols].T.dot(train_df[target_cols])
+
+plt.figure(figsize=(9, 7))
+sns.heatmap(co_occurrence, annot=True, fmt="d", cmap="Blues")
+plt.title("Label Co-occurrence")
+plt.show()
+
+[EXECUTION COUNT: 48]
+
+[OUTPUT 1]
+<Figure size 900x700 with 2 Axes>
+[CHART IMAGE GENERATED]
+
+
+====================================================================================================
+CELL 36 | TYPE: markdown
+====================================================================================================
+
+[CELL CODE / CONTENT]
+Text Length
+
+====================================================================================================
+CELL 37 | TYPE: code
+====================================================================================================
+
+[CELL CODE / CONTENT]
+train_df["char_length"] = train_df["comment_text"].fillna("").apply(len)
+train_df["word_count"] = train_df["comment_text"].fillna("").apply(lambda x: len(x.split()))
+
+train_df[["char_length", "word_count"]].describe()
+
+[EXECUTION COUNT: 49]
+
+[OUTPUT 1]
+         char_length     word_count
+count  159571.000000  159571.000000
+mean      394.073221      67.273527
+std       590.720282      99.230702
+min         6.000000       1.000000
+25%        96.000000      17.000000
+50%       205.000000      36.000000
+75%       435.000000      75.000000
+max      5000.000000    1411.000000
+[HTML OUTPUT]
+<div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>char_length</th>
+      <th>word_count</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>count</th>
+      <td>159571.000000</td>
+      <td>159571.000000</td>
+    </tr>
+    <tr>
+      <th>mean</th>
+      <td>394.073221</td>
+      <td>67.273527</td>
+    </tr>
+    <tr>
+      <th>std</th>
+      <td>590.720282</td>
+      <td>99.230702</td>
+    </tr>
+    <tr>
+      <th>min</th>
+      <td>6.000000</td>
+      <td>1.000000</td>
+    </tr>
+    <tr>
+      <th>25%</th>
+      <td>96.000000</td>
+      <td>17.000000</td>
+    </tr>
+    <tr>
+      <th>50%</th>
+      <td>205.000000</td>
+      <td>36.000000</td>
+    </tr>
+    <tr>
+      <th>75%</th>
+      <td>435.000000</td>
+      <td>75.000000</td>
+    </tr>
+    <tr>
+      <th>max</th>
+      <td>5000.000000</td>
+      <td>1411.000000</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+====================================================================================================
+CELL 38 | TYPE: markdown
+====================================================================================================
+
+[CELL CODE / CONTENT]
+Word Count Distribution
+
+====================================================================================================
+CELL 39 | TYPE: code
+====================================================================================================
+
+[CELL CODE / CONTENT]
+plt.figure(figsize=(9, 5))
+sns.histplot(train_df["word_count"], bins=50, kde=True)
+plt.title("Comment Word Count Distribution")
+plt.xlabel("Number of Words")
+plt.show()
+
+[EXECUTION COUNT: 50]
+
+[OUTPUT 1]
+<Figure size 900x500 with 1 Axes>
+[CHART IMAGE GENERATED]
+
+
+====================================================================================================
+CELL 40 | TYPE: markdown
+====================================================================================================
+
+[CELL CODE / CONTENT]
+Text Samples
+
+====================================================================================================
+CELL 41 | TYPE: code
+====================================================================================================
+
+[CELL CODE / CONTENT]
+pd.set_option("display.max_colwidth", 300)
+
+train_df[["comment_text"] + target_cols].sample(10, random_state=42)
+
+[EXECUTION COUNT: 51]
+
+[OUTPUT 1]
+                                                                                                                                                                                                                                                                                                       comment_text  \
+119105  Geez, are you forgetful!  We've already discussed why Marx  was  not an anarchist, i.e. he wanted to use a State to mold his 'socialist man.'  Ergo, he is a statist - the opposite of an  anarchist.  I know a guy who says that, when he gets old and his teeth fall out, he'll quit eating meat.  Wou...   
+131631                                                                 Carioca RFA \n\nThanks for your support on my request for adminship.\n\nThe final outcome was (31/4/1), so I am now an administrator. If you have any comments or concerns on my actions as an administrator, please let me know. Thank you!   
+125326                                                                                                                                                                                                                                        "\n\n Birthday \n\nNo worries, It's what I do ;)Enjoy ur day|talk|e "   
+111256  Pseudoscience category? \n\nI'm assuming that this article is in the pseudoscience category because of its association with creationism.  However, there are modern, scientifically-accepted variants of catastrophism that have nothing to do with creationism — and they're even mentioned in the arti...   
+83590                                                                                                                                                                                         (and if such phrase exists, it would be provided by search engine even if mentioned page is not available as a whole)   
+37546   , 9 October 2007 (UTC)\n\nP.s, the delta function I use in the example above as  is the Kronecker delta, not the Dirac delta. The Kronecker delta is in , whereas the Dirac delta is not in L2[0,1].\n\nIncidentally, in response to the request for examples, L2(X) is not a RKHS for X any open subset...   
+98371                                                                                                                                                                                                                                                                          ]]- 10 September 1910, [[[Couvet]] )   
+67118                                                                                                                                                                                                                                                                       Negro league baseball task-force talk].   
+129625  List of My Three Sons episodes \n\nI saw you redirected two of the season episode lists back to the article a month ago, which removed them from both articles, since it was transcluded. I substituted the list back into the main article, and was about to remove the links back to the season lists,...   
+48941                                                                                                                                                                                                                                                   Quoting Loremaster: In order to make sure you understand me   
+
+        toxic  severe_toxic  obscene  threat  insult  identity_hate  
+119105      0             0        0       0       0              0  
+131631      0             0        0       0       0              0  
+125326      0             0        0       0       0              0  
+111256      0             0        0       0       0              0  
+83590       0             0        0       0       0              0  
+37546       0             0        0       0       0              0  
+98371       0             0        0       0       0              0  
+67118       0             0        0       0       0              0  
+129625      0             0        0       0       0              0  
+48941       0             0        0       0       0              0  
+[HTML OUTPUT]
+<div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>comment_text</th>
+      <th>toxic</th>
+      <th>severe_toxic</th>
+      <th>obscene</th>
+      <th>threat</th>
+      <th>insult</th>
+      <th>identity_hate</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>119105</th>
+      <td>Geez, are you forgetful!&nbsp;&nbsp;We've already discussed why Marx&nbsp;&nbsp;was&nbsp;&nbsp;not an anarchist, i.e. he wanted to use a State to mold his 'socialist man.'&nbsp;&nbsp;Ergo, he is a statist - the opposite of an&nbsp;&nbsp;anarchist.&nbsp;&nbsp;I know a guy who says that, when he gets old and his teeth fall out, he'll quit eating meat.&nbsp;&nbsp;Wou...</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+    </tr>
+    <tr>
+      <th>131631</th>
+      <td>Carioca RFA \n\nThanks for your support on my request for adminship.\n\nThe final outcome was (31/4/1), so I am now an administrator. If you have any comments or concerns on my actions as an administrator, please let me know. Thank you!</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+    </tr>
+    <tr>
+      <th>125326</th>
+      <td>"\n\n Birthday \n\nNo worries, It's what I do ;)Enjoy ur day|talk|e "</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+    </tr>
+    <tr>
+      <th>111256</th>
+      <td>Pseudoscience category? \n\nI'm assuming that this article is in the pseudoscience category because of its association with creationism.&nbsp;&nbsp;However, there are modern, scientifically-accepted variants of catastrophism that have nothing to do with creationism — and they're even mentioned in the arti...</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+    </tr>
+    <tr>
+      <th>83590</th>
+      <td>(and if such phrase exists, it would be provided by search engine even if mentioned page is not available as a whole)</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+    </tr>
+    <tr>
+      <th>37546</th>
+      <td>, 9 October 2007 (UTC)\n\nP.s, the delta function I use in the example above as&nbsp;&nbsp;is the Kronecker delta, not the Dirac delta. The Kronecker delta is in , whereas the Dirac delta is not in L2[0,1].\n\nIncidentally, in response to the request for examples, L2(X) is not a RKHS for X any open subset...</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+    </tr>
+    <tr>
+      <th>98371</th>
+      <td>]]- 10 September 1910, [[[Couvet]] )</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+    </tr>
+    <tr>
+      <th>67118</th>
+      <td>Negro league baseball task-force talk].</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+    </tr>
+    <tr>
+      <th>129625</th>
+      <td>List of My Three Sons episodes \n\nI saw you redirected two of the season episode lists back to the article a month ago, which removed them from both articles, since it was transcluded. I substituted the list back into the main article, and was about to remove the links back to the season lists,...</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+    </tr>
+    <tr>
+      <th>48941</th>
+      <td>Quoting Loremaster: In order to make sure you understand me</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+====================================================================================================
+CELL 42 | TYPE: markdown
+====================================================================================================
+
+[CELL CODE / CONTENT]
+Test Labels
+
+====================================================================================================
+CELL 43 | TYPE: code
+====================================================================================================
+
+[CELL CODE / CONTENT]
+print("Test Shape:", test_df.shape)
+print("Test Labels Shape:", labels_df.shape)
+
+print("\nTest Labels Distribution:")
+for col in target_cols:
+    print(f"\n{col}:")
+    print(labels_df[col].value_counts())
+
+[EXECUTION COUNT: 52]
+
+[OUTPUT 1]
+Test Shape: (153164, 2)
+Test Labels Shape: (153164, 7)
+
+Test Labels Distribution:
+
+toxic:
+toxic
+-1    89186
+ 0    57888
+ 1     6090
+Name: count, dtype: int64
+
+severe_toxic:
+severe_toxic
+-1    89186
+ 0    63611
+ 1      367
+Name: count, dtype: int64
+
+obscene:
+obscene
+-1    89186
+ 0    60287
+ 1     3691
+Name: count, dtype: int64
+
+threat:
+threat
+-1    89186
+ 0    63767
+ 1      211
+Name: count, dtype: int64
+
+insult:
+insult
+-1    89186
+ 0    60551
+ 1     3427
+Name: count, dtype: int64
+
+identity_hate:
+identity_hate
+-1    89186
+ 0    63266
+ 1      712
+Name: count, dtype: int64
+

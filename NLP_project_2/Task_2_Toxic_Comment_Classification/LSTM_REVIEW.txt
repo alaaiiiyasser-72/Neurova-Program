@@ -1,0 +1,393 @@
+
+================================================================================
+CELL 0 | MARKDOWN
+================================================================================
+# LSTM Toxic Comment Classification
+
+================================================================================
+CELL 1 | CODE
+================================================================================
+
+import torch
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+from torch import nn, optim
+from torch.utils.data import TensorDataset, DataLoader
+
+from sklearn.metrics import (
+    classification_report,
+    f1_score,
+    precision_recall_curve
+)
+
+from src.config import *
+from src.models.lstm_model import LSTM
+from src.preprocessing.preprocessing import Vocabulary
+
+
+================================================================================
+CELL 2 | MARKDOWN
+================================================================================
+## Load Processed Data
+
+================================================================================
+CELL 3 | CODE
+================================================================================
+
+X_train = torch.load(X_TRAIN_PATH, weights_only=True)
+X_val = torch.load(X_VAL_PATH, weights_only=True)
+X_test = torch.load(X_TEST_PATH, weights_only=True)
+
+y_train = torch.load(Y_TRAIN_PATH, weights_only=True)
+y_val = torch.load(Y_VAL_PATH, weights_only=True)
+y_test = torch.load(Y_TEST_PATH, weights_only=True)
+
+vocabulary = Vocabulary.load(VOCAB_PATH)
+
+print("Training:", X_train.shape)
+print("Validation:", X_val.shape)
+print("Testing:", X_test.shape)
+print("Vocabulary:", len(vocabulary))
+
+
+================================================================================
+CELL 4 | MARKDOWN
+================================================================================
+## DataLoaders
+
+================================================================================
+CELL 5 | CODE
+================================================================================
+
+train_loader = DataLoader(
+    TensorDataset(X_train, y_train),
+    batch_size=BATCH_SIZE,
+    shuffle=True
+)
+
+val_loader = DataLoader(
+    TensorDataset(X_val, y_val),
+    batch_size=BATCH_SIZE
+)
+
+test_loader = DataLoader(
+    TensorDataset(X_test, y_test),
+    batch_size=BATCH_SIZE
+)
+
+print("Training batches:", len(train_loader))
+print("Validation batches:", len(val_loader))
+print("Testing batches:", len(test_loader))
+
+
+================================================================================
+CELL 6 | MARKDOWN
+================================================================================
+## Initialize LSTM Model
+
+================================================================================
+CELL 7 | CODE
+================================================================================
+
+model = LSTM(
+    vocab_size=len(vocabulary),
+    embed_dim=EMBED_DIM,
+    hidden_size=HIDDEN_SIZE,
+    num_layers=NUM_LAYERS,
+    output_size=NUM_CLASSES
+).to(DEVICE)
+
+print(model)
+print("Device:", DEVICE)
+
+
+================================================================================
+CELL 8 | MARKDOWN
+================================================================================
+## Loss and Optimizer
+
+================================================================================
+CELL 9 | CODE
+================================================================================
+
+criterion = nn.BCEWithLogitsLoss()
+
+optimizer = optim.Adam(
+    model.parameters(),
+    lr=LEARNING_RATE,
+    weight_decay=WEIGHT_DECAY
+)
+
+
+================================================================================
+CELL 10 | MARKDOWN
+================================================================================
+## Training
+
+================================================================================
+CELL 11 | CODE
+================================================================================
+
+history = {"train": [], "val": []}
+
+best_loss = float("inf")
+patience = 0
+
+for epoch in range(EPOCHS):
+
+    model.train()
+    train_loss = 0
+
+    for X, y in train_loader:
+
+        X = X.to(DEVICE)
+        y = y.float().to(DEVICE)
+
+        optimizer.zero_grad()
+
+        loss = criterion(model(X), y)
+
+        loss.backward()
+        optimizer.step()
+
+        train_loss += loss.item()
+
+    train_loss /= len(train_loader)
+
+    model.eval()
+    val_loss = 0
+
+    with torch.no_grad():
+
+        for X, y in val_loader:
+
+            X = X.to(DEVICE)
+            y = y.float().to(DEVICE)
+
+            val_loss += criterion(model(X), y).item()
+
+    val_loss /= len(val_loader)
+
+    history["train"].append(train_loss)
+    history["val"].append(val_loss)
+
+    print(
+        f"Epoch {epoch+1}/{EPOCHS} | "
+        f"Train Loss: {train_loss:.4f} | "
+        f"Val Loss: {val_loss:.4f}"
+    )
+
+    if val_loss < best_loss:
+
+        best_loss = val_loss
+        patience = 0
+
+        torch.save(
+            model.state_dict(),
+            MODEL_DIR / "best_lstm_model.pth"
+        )
+
+    else:
+        patience += 1
+
+    if patience >= EARLY_STOPPING_PATIENCE:
+        print("Early Stopping")
+        break
+
+
+================================================================================
+CELL 12 | MARKDOWN
+================================================================================
+## Training Visualization
+
+================================================================================
+CELL 13 | CODE
+================================================================================
+
+plt.plot(history["train"], label="Training Loss")
+plt.plot(history["val"], label="Validation Loss")
+
+plt.xlabel("Epoch")
+plt.ylabel("Loss")
+plt.legend()
+plt.show()
+
+
+================================================================================
+CELL 14 | MARKDOWN
+================================================================================
+## Load Best Model
+
+================================================================================
+CELL 15 | CODE
+================================================================================
+
+model.load_state_dict(
+    torch.load(
+        MODEL_DIR / "best_lstm_model.pth",
+        map_location=DEVICE,
+        weights_only=True
+    )
+)
+
+model.eval()
+
+print("Best model loaded successfully")
+
+
+================================================================================
+CELL 16 | MARKDOWN
+================================================================================
+## Validation Predictions
+
+================================================================================
+CELL 17 | CODE
+================================================================================
+
+y_val_true = []
+y_val_probs = []
+
+with torch.no_grad():
+
+    for X, y in val_loader:
+
+        X = X.to(DEVICE)
+
+        outputs = torch.sigmoid(model(X))
+
+        y_val_true.extend(y.numpy())
+        y_val_probs.extend(outputs.cpu().numpy())
+
+y_val_true = np.array(y_val_true)
+y_val_probs = np.array(y_val_probs)
+
+print(y_val_true.shape)
+print(y_val_probs.shape)
+
+
+================================================================================
+CELL 18 | MARKDOWN
+================================================================================
+## Find Best Thresholds
+
+================================================================================
+CELL 19 | CODE
+================================================================================
+
+thresholds = []
+
+for i in range(NUM_CLASSES):
+
+    precision, recall, values = precision_recall_curve(
+        y_val_true[:, i],
+        y_val_probs[:, i]
+    )
+
+    f1 = (
+        2 * precision[:-1] * recall[:-1]
+        / (precision[:-1] + recall[:-1] + 1e-8)
+    )
+
+    thresholds.append(
+        values[np.argmax(f1)] if len(values) else THRESHOLD
+    )
+
+thresholds = np.array(thresholds)
+
+pd.DataFrame({
+    "Class": LABEL_COLUMNS,
+    "Threshold": thresholds
+})
+
+
+================================================================================
+CELL 20 | MARKDOWN
+================================================================================
+## Test Predictions
+
+================================================================================
+CELL 21 | CODE
+================================================================================
+
+y_true = []
+y_probs = []
+
+with torch.no_grad():
+
+    for X, y in test_loader:
+
+        X = X.to(DEVICE)
+
+        outputs = torch.sigmoid(model(X))
+
+        y_true.extend(y.numpy())
+        y_probs.extend(outputs.cpu().numpy())
+
+y_true = np.array(y_true)
+y_probs = np.array(y_probs)
+
+y_pred = (y_probs >= thresholds).astype(int)
+
+print("Test predictions:", y_pred.shape)
+
+
+================================================================================
+CELL 22 | MARKDOWN
+================================================================================
+## Evaluation
+
+================================================================================
+CELL 23 | CODE
+================================================================================
+
+print("Macro F1:", f1_score(
+    y_true, y_pred, average="macro", zero_division=0
+))
+
+print("Micro F1:", f1_score(
+    y_true, y_pred, average="micro", zero_division=0
+))
+
+print("\\nClassification Report:")
+
+print(classification_report(
+    y_true,
+    y_pred,
+    target_names=LABEL_COLUMNS,
+    zero_division=0
+))
+
+
+================================================================================
+CELL 24 | MARKDOWN
+================================================================================
+## Save Results
+
+================================================================================
+CELL 25 | CODE
+================================================================================
+
+report_dir = PROJECT_ROOT / "reports"
+report_dir.mkdir(exist_ok=True)
+
+report = classification_report(
+    y_true,
+    y_pred,
+    target_names=LABEL_COLUMNS,
+    output_dict=True,
+    zero_division=0
+)
+
+pd.DataFrame(report).transpose().to_csv(
+    report_dir / "lstm_classification_report.csv"
+)
+
+np.save(
+    MODEL_DIR / "lstm_thresholds.npy",
+    thresholds
+)
+
+print("Results saved successfully")
+
