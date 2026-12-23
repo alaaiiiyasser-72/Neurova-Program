@@ -32,7 +32,8 @@ class LSTM(nn.Module):
             hidden_size,
             num_layers,
             batch_first=True,
-            dropout=DROPOUT if num_layers > 1 else 0
+            dropout=DROPOUT if num_layers > 1 else 0,
+            bidirectional=True
         )
 
         self.dropout = nn.Dropout(DROPOUT)
