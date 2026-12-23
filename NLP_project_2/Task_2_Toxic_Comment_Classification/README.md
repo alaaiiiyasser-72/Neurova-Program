@@ -228,7 +228,14 @@ PR-AUC is particularly important for this dataset because of the significant cla
 
 ### Classification Report
 
-The classification report provides per-class Precision, Recall, F1-score, and Support.
+| Class | Precision | Recall | F1-score |
+|---|---:|---:|---:|
+| Toxic | 81.27% | 76.91% | 79.03% |
+| Severe Toxic | 40.00% | 71.25% | 51.24% |
+| Obscene | 74.10% | 84.97% | 79.16% |
+| Threat | 32.50% | 54.17% | 40.63% |
+| Insult | 67.80% | 78.55% | 72.78% |
+| Identity Hate | 34.80% | 50.35% | 41.16% |
 
 The generated report is saved in:
 
