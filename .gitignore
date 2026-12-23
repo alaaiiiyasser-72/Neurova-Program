@@ -1,9 +1,0 @@
-
-# Toxic Comment Classification
-/NLP_project_2/Task_2_Toxic_Comment_Classification/data/raw/
-/NLP_project_2/Task_2_Toxic_Comment_Classification/data/processed/
-
-# Python cache
-__pycache__/
-*.py[cod]
-*.pyo
